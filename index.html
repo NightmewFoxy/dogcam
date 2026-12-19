@@ -6,13 +6,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Dog Cam">
+<meta name="apple-mobile-web-app-title" content="Mac Cam">
 <meta name="theme-color" content="#000000">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
-<title>Dog Cam</title>
+<title>Mac Cam</title>
 <style>
   html, body { margin: 0; height: 100%; background: #000; color: #fff; font: 16px -apple-system, system-ui, sans-serif; overflow: hidden; -webkit-user-select: none; user-select: none; }
   video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
@@ -130,14 +130,14 @@
   async function start() {
     const me = ++run;
     clearInterval(watch);
-    if (!cfg) return say('Paste the Dog Cam link from the Mac.', false, '<input id="link" placeholder="Paste the link here" autocapitalize="off" autocorrect="off">');
+    if (!cfg) return say('Paste the Mac Cam link from the Mac.', false, '<input id="link" placeholder="Paste the link here" autocapitalize="off" autocorrect="off">');
     say('Waking the camera…', true);
     let base = (store.get() || {}).base, st = base ? await answers(base) : null;
     if (!st || st === 'key') {
       try { const b = await lookUp(); if (b) { base = b; st = await answers(b); } } catch {}
     }
     if (me !== run) return;
-    if (st === 'key') return say('This link no longer matches the Mac. Ask for a new Dog Cam link.', false);
+    if (st === 'key') return say('This link no longer matches the Mac. Ask for a new Mac Cam link.', false);
     if (!st) return say('The Mac is not answering.', false, '<small>It may be off, asleep or without internet. Trying again…</small>'), void setTimeout(() => { if (me === run) start(); }, 8000);
     store.set({ ...cfg, base });
     sound.style.display = st.sound ? '' : 'none';
@@ -209,7 +209,7 @@
   const ask = async (what) => { const c = store.get() || {}; if (!c.base) return null; try { const r = await get(c.base + "/" + cfg.token + "/" + what, 10000); return r.ok ? await r.json() : null; } catch { return null; } };
   lampB.onclick = async () => { const on = !lampB.classList.contains("on"); lampB.classList.toggle("on", on); const r = await ask(on ? "lampon" : "lampoff"); if (!r) lampB.classList.toggle("on", !on); };
   nightB.onclick = async () => { const on = !nightB.classList.contains("on"); nightB.classList.toggle("on", on); run++; clearInterval(watch); say(on ? "Switching to the night picture…" : "Switching to the normal picture…", true); const r = await ask(on ? "nighton" : "nightoff"); if (!r) nightB.classList.toggle("on", !on); start(); };
-  document.addEventListener('change', (e) => { if (e.target.id !== 'link') return; const c = parse(e.target.value.split('#').pop()); if (c) { cfg = c; store.set(c); start(); } else say('That is not a Dog Cam link.', false, '<input id="link" placeholder="Paste the link here" autocapitalize="off" autocorrect="off">'); });
+  document.addEventListener('change', (e) => { if (e.target.id !== 'link') return; const c = parse(e.target.value.split('#').pop()); if (c) { cfg = c; store.set(c); start(); } else say('That is not a Mac Cam link.', false, '<input id="link" placeholder="Paste the link here" autocapitalize="off" autocorrect="off">'); });
   // (leaving the page stops the stream, so the Mac's camera turns itself off)
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); else start(); });
   window.addEventListener('pageshow', (e) => { if (e.persisted) start(); });

@@ -1,10 +1,10 @@
-// Keeps the page itself on the phone, so Dog Cam opens even when its host can't be reached (the stream never goes
+// Keeps the page itself on the phone, so Mac Cam opens even when its host can't be reached (the stream never goes
 // through here: only this site's own files do).
 // (13 Oct 2026: Maxis' DNS refuses *.github.io, so the phone opens the copy on nightmew-dogcam.pages.dev. Each file
 // is saved by itself and none is required, so the page installs wherever it is hosted.)
 // (15 Oct 2026: the newest page first, the saved copy only if the site doesn't answer in 4 s. Saved-copy-first kept
 // the old player on the phone after the WebRTC change, and it sat on "Waking the camera" for minutes.)
-const CACHE = 'dogcam-6';
+const CACHE = 'dogcam-7';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(['index.html', './'].map((u) => fetch(u, { cache: 'no-store' }).then((r) => (r.ok && !r.redirected ? c.put(u, r) : null)).catch(() => {})))).then(() => self.skipWaiting()));
 });
