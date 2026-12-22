@@ -44,6 +44,7 @@
   <button id="sound" aria-label="Sound">🔇 Sound off</button>
   <button id="lamp" aria-label="Light the room with the Mac screen">💡 Lamp</button>
   <button id="night" aria-label="Night picture">🌙 Night</button>
+  <button id="float" aria-label="Floating window" style="display:none">⧉ Float</button>
   <button id="fill" aria-label="Fill the screen">⤢</button>
   <button id="again" aria-label="Reload">↻</button>
 </div>
@@ -75,6 +76,7 @@
     try { const r = await get(`${base}/${cfg.token}/status`, 8000); if (r.status === 404) return 'key'; return r.ok ? await r.json() : null; } catch { return null; }
   }
 
+  const pip = () => document.pictureInPictureElement === v || v.webkitPresentationMode === 'picture-in-picture';
   let run = 0, watch = null, pc = null, ear = null, lastT = 0, lastMove = 0, hearing = true;
   const aud = document.getElementById('a');
   // Sound is on unless he switched it off (16 Oct 2026, owner: "allow me to hear sounds from the mic from the Mac too";
@@ -161,7 +163,7 @@
     // (every 1.5 s: is the picture still moving? every 6 s: tell the Mac someone is still watching. A picture that
     // stops for 6 s, or a call that drops, is connected again; a camera error is shown as the Mac says it)
     watch = setInterval(async () => {
-      if (me !== run || document.hidden) return;
+      if (me !== run || (document.hidden && !pip())) return;
       if (++tick % 4 === 0) get(`${base}/${cfg.token}/wake`, 8000).catch(() => {});
       const n = await frames();
       if (me !== run) return;
@@ -211,7 +213,38 @@
   nightB.onclick = async () => { const on = !nightB.classList.contains("on"); nightB.classList.toggle("on", on); run++; clearInterval(watch); say(on ? "Switching to the night picture…" : "Switching to the normal picture…", true); const r = await ask(on ? "nighton" : "nightoff"); if (!r) nightB.classList.toggle("on", !on); start(); };
   document.addEventListener('change', (e) => { if (e.target.id !== 'link') return; const c = parse(e.target.value.split('#').pop()); if (c) { cfg = c; store.set(c); start(); } else say('That is not a Mac Cam link.', false, '<input id="link" placeholder="Paste the link here" autocapitalize="off" autocorrect="off">'); });
   // (leaving the page stops the stream, so the Mac's camera turns itself off)
-  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); else start(); });
+  // Floating window (23 Dec 2026, owner: "floating window"): the live picture stays in a corner over other apps. While
+  // it floats, leaving the page keeps the stream. Closed, or paused 20 s (a locked phone pauses it): stream and camera off.
+  const floatB = document.getElementById('float');
+  if (document.pictureInPictureEnabled || (v.webkitSupportsPresentationMode && v.webkitSupportsPresentationMode('picture-in-picture'))) floatB.style.display = '';
+  const unfloat = () => { try { if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {}); else if (pip()) v.webkitSetPresentationMode('inline'); } catch {} };
+  floatB.onclick = () => {
+    if (pip()) return unfloat();
+    if (v.readyState < 2) return;
+    if (v.requestPictureInPicture) v.requestPictureInPicture().catch(() => {}); else v.webkitSetPresentationMode('picture-in-picture');
+  };
+  // Closed with X, or stopped for 20 s (a locked phone stops it): stream and camera off. The iPhone goes on calling the
+  // page visible then, even behind another app (seen on his phone 23 Dec), so "hidden" can't be asked: X always pauses the
+  // video, the "back to the app" button does not. Nothing tells the page he is back (screen frames run on behind other
+  // apps too), so it waits for a tap: never a camera that comes on by itself.
+  let idle = null, rested = false;
+  const wakeUp = () => { if (rested) { rested = false; start(); } };
+  const rest = () => {
+    if (rested) return;
+    clearTimeout(idle); rested = true; stop(); say('Paused. Tap to watch.', false);
+  };
+  v.addEventListener('enterpictureinpicture', () => { floatB.classList.add('on'); if (v.paused) v.play().catch(() => {}); });
+  v.addEventListener('leavepictureinpicture', () => { floatB.classList.remove('on'); setTimeout(() => { if (!pip() && v.paused) rest(); }, 600); });
+  v.addEventListener('pause', () => { clearTimeout(idle); if (pip() && !rested) idle = setTimeout(() => { if (v.paused) { unfloat(); rest(); } }, 20000); });
+  v.addEventListener('playing', () => clearTimeout(idle));
+  v.addEventListener('play', wakeUp); document.addEventListener('touchend', wakeUp, { passive: true });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { if (!pip()) stop(); return; }
+    const on = pip() && !v.paused && live.className === 'on';
+    unfloat();
+    rested = false;
+    if (!on) start();
+  });
   window.addEventListener('pageshow', (e) => { if (e.persisted) start(); });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   start();
