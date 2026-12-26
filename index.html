@@ -124,6 +124,17 @@
     }
     return false;
   }
+  // How the last seconds went (26 Dec 2026, "0.2s delay at max"): told to the Mac, which sends less when the line can't carry it.
+  let was = null;
+  async function feel() {
+    if (!pc) return '';
+    let i = null, r = null; try { (await pc.getStats()).forEach((s) => { if (s.type === 'inbound-rtp' && s.kind === 'video') i = s; if (s.type === 'candidate-pair' && s.nominated && s.currentRoundTripTime != null) r = s; }); } catch {}
+    if (!i) return '';
+    const now = { d: i.jitterBufferDelay || 0, n: i.jitterBufferEmittedCount || 0, l: i.packetsLost || 0, p: i.packetsReceived || 0 }, w = was; was = now;
+    if (!w || now.n <= w.n) return '';
+    const l = Math.max(0, now.l - w.l), all = l + now.p - w.p;
+    return `?jb=${Math.round(1000 * (now.d - w.d) / (now.n - w.n))}&rtt=${r ? Math.round(1000 * r.currentRoundTripTime) : 0}&lost=${(all ? 100 * l / all : 0).toFixed(1)}&fps=${Math.round(i.framesPerSecond || 0)}`;
+  }
   async function frames() {
     if (!pc) return v.currentTime;
     let n = 0; try { (await pc.getStats()).forEach((s) => { if (s.type === 'inbound-rtp' && s.kind === 'video') n = s.framesDecoded || 0; }); } catch {}
@@ -164,7 +175,7 @@
     // stops for 6 s, or a call that drops, is connected again; a camera error is shown as the Mac says it)
     watch = setInterval(async () => {
       if (me !== run || (document.hidden && !pip())) return;
-      if (++tick % 4 === 0) get(`${base}/${cfg.token}/wake`, 8000).catch(() => {});
+      if (++tick % 2 === 0) get(`${base}/${cfg.token}/wake${await feel()}`, 8000).catch(() => {});
       const n = await frames();
       if (me !== run) return;
       if (n !== lastT) { lastT = n; lastMove = Date.now(); if (n > 0) { msg.className = 'hide'; live.className = 'on'; } return; }

@@ -4,7 +4,7 @@
 // is saved by itself and none is required, so the page installs wherever it is hosted.)
 // (15 Oct 2026: the newest page first, the saved copy only if the site doesn't answer in 4 s. Saved-copy-first kept
 // the old player on the phone after the WebRTC change, and it sat on "Waking the camera" for minutes.)
-const CACHE = 'dogcam-8';
+const CACHE = 'dogcam-9';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(['index.html', './'].map((u) => fetch(u, { cache: 'no-store' }).then((r) => (r.ok && !r.redirected ? c.put(u, r) : null)).catch(() => {})))).then(() => self.skipWaiting()));
 });
